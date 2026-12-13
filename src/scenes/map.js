@@ -113,5 +113,5 @@ function drawIntro(sc, S, run) {
     if (n > 0) text(l.slice(0, n), fb.W / 2, y + i * 9, { align: 'c', color: C.l });
   });
   if (run.repaired && k > 2.2) text('SALVAGE  +1 HULL', fb.W / 2, y + S.lines.length * 9 + 8, { align: 'c', color: C.h });
-  if (k > 1.6 && (k * 2) % 2 < 1.4) text(keyName('confirm'), fb.W / 2, fb.H - 20, { align: 'c', color: C.g });
+  if (k > 1.6 && (k * 2) % 2 < 1.4) text(keyName('confirm') + ' to continue', fb.W / 2, fb.H - 20, { align: 'c', color: C.g });
 }

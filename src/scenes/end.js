@@ -30,7 +30,7 @@ rs.update = function (dt) {
   const prev = this.counted;
   this.counted = Math.min(this.a.scrap, Math.floor(Math.max(0, this.t - 0.8) * 120));
   if (this.counted > prev && Math.floor(this.counted / 5) !== Math.floor(prev / 5)) sfx('credit', { vol: 0.4 });
-  const by = Math.min(fb.H - 30, 32 + 32 + this.rows.length * 10 + 46);
+  const by = Math.min(fb.H - 18, 32 + resultsPanelH(this));
   const items = [{ x: fb.W / 2 - 104, y: by, w: 100, h: 14, id: 'again' }, { x: fb.W / 2 + 4, y: by, w: 100, h: 14, id: 'title' }];
   this.menu.set(items);
   if (this.t < 1) return;
@@ -42,6 +42,9 @@ rs.update = function (dt) {
   }
   if (k === 1) go('title');
 };
+// panel height: rows, the scrap line, then one line per notice (record / heat unlock)
+const notices = (a) => (a.rec?.new ? 1 : 0) + (a.rec?.heat ? 1 : 0);
+const resultsPanelH = (sc) => Math.min(fb.H - 32 - 22, 32 + sc.rows.length * 10 + 26 + notices(sc.a) * 9) + 6;
 function buildRows(a) {
   const run = G.run, won = a.won, rows = [];
   if (a.survival) rows.push(['TIME', fmtT(a.time)], ['DESTROYED', a.kills], ['BEST', fmtT(profile.survivalBestTime ?? 0)]);
@@ -64,7 +67,7 @@ rs.draw = function () {
   header(a.survival ? 'SURVIVAL OVER' : won ? 'VICTORY' : 'SIGNAL LOST', null, { y: 14, color: won ? C.Y : C.P, accent: won ? C.Y : C.P });
   const pw = Math.min(260, fb.W - 20), px = Math.round(fb.W / 2 - pw / 2), py = 32;
   const rows = this.rows;
-  panel(px, py, pw, Math.min(fb.H - py - 40, 32 + rows.length * 10 + 36), { fill: C.n, border: C.m });
+  panel(px, py, pw, resultsPanelH(this) - 6, { fill: C.n, border: C.m });
   if (a.survival) spr(SHIPS[a.ship].spr, fb.W / 2, py + 16, -Math.PI / 2); else if (run) spr(SHIPS[run.ship].spr, fb.W / 2, py + 16, -Math.PI / 2);
   let y = py + 32;
   rows.forEach(([k, v], i) => {
@@ -80,8 +83,9 @@ rs.draw = function () {
   spr('hud_scrap', px + 14, y + 3);
   text('SCRAP', px + 22, y, { color: C.l });
   text('+' + this.counted, px + pw - 10, y, { align: 'r', color: C.Y, font: 'big' });
-  if (a.rec?.new) text('NEW RECORD', fb.W / 2, y + 12, { align: 'c', color: (t * 4) % 2 < 1 ? C.Y : C.w });
-  if (a.rec?.heat) text('HEAT ' + a.rec.heat + ' UNLOCKED', fb.W / 2, y + 12, { align: 'c', color: C.P });
+  let ny = y + 13;
+  if (a.rec?.new) { text('NEW RECORD', fb.W / 2, ny, { align: 'c', color: (t * 4) % 2 < 1 ? C.Y : C.w }); ny += 9; }
+  if (a.rec?.heat) text('HEAT ' + a.rec.heat + ' UNLOCKED', fb.W / 2, ny, { align: 'c', color: C.P });
   this.menu.items.forEach((r, i) => button(r, i === 0 ? 'AGAIN' : 'TITLE', { focus: this.menu.isFocus(i), t, disabled: this.t < 1 }));
   void runStrip; void hint; void disc;
 };

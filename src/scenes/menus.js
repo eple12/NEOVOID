@@ -54,8 +54,8 @@ title.update = function (dt) {
   if (Math.random() < dt * 0.5 && this.ships.length < 4) this.ships.push({ x: -20, y: vr(40, fb.H - 40), s: vr(30, 70), spr: Math.random() < 0.7 ? 'ship_vanguard' : 'mite', a: vr(-0.15, 0.15), t: 0 });
   for (const s of this.ships) { s.x += Math.cos(s.a) * s.s * dt; s.y += Math.sin(s.a) * s.s * dt; s.t += dt; }
   this.ships = this.ships.filter((s) => s.x < fb.W + 30);
-  const items = this.items(), bw = 110, y0 = Math.round(fb.H * 0.5);
-  this.menu.set(items.map((it, i) => ({ x: Math.round(fb.W / 2 - bw / 2), y: y0 + i * 16, w: bw, h: 13, disabled: it.disabled })));
+  const items = this.items(), bw = 110, { y0, step } = titleLayout(items.length);
+  this.menu.set(items.map((it, i) => ({ x: Math.round(fb.W / 2 - bw / 2), y: y0 + i * step, w: bw, h: 13, disabled: it.disabled })));
   if (this.sub && hit('back')) { this.sub = null; this.menu.focus = 0; sfx('ui_back'); return; }
   const k = this.menu.update();
   if (k < 0) return;
@@ -71,11 +71,19 @@ title.update = function (dt) {
   else if (id === 'daily') startRun({ mode: 'daily' });
   else if (id === 'bossrush') go('select', { mode: 'bossrush' });
 };
+// logo, buttons and the focused button's description stacked as one block, so nothing
+// collides on short screens (fullscreen 1080p gives a 216 px tall view)
+function titleLayout(n) {
+  const L = logo(), step = fb.H < 240 ? 15 : 16;
+  const block = L.h + 16 + n * step + 20;
+  const ly = Math.max(6, Math.min(Math.round(fb.H * 0.2), Math.round((fb.H - block) / 2)));
+  return { ly, y0: ly + L.h + 16, step, descY: ly + L.h + 16 + n * step + 4 };
+}
 title.draw = function () {
   const t = this.t;
   menuBg(t, 0, { speed: 10 });
   for (const s of this.ships) spr(s.spr, s.x, s.y, s.a, { solid: C.N });
-  const L = logo(), lx = Math.round(fb.W / 2 - L.w / 2), ly = Math.round(fb.H * 0.2);
+  const L = logo(), lx = Math.round(fb.W / 2 - L.w / 2), ly = this.ready ? titleLayout(this.items().length).ly : Math.round(fb.H * 0.2);
   glow(fb.W / 2, ly + L.h / 2, 60, C.b, 0.35);
   // glitch slices now and then
   const g = (t % 4) > 3.82;
@@ -91,7 +99,7 @@ title.draw = function () {
   const items = this.items();
   this.menu.items.forEach((r, i) => button(r, items[i].label, { focus: this.menu.isFocus(i), disabled: items[i].disabled, t }));
   const f = items[this.menu.focus];
-  if (f?.desc) { let y = fb.H - 26; for (const l of f.desc.split('\n')) { text(l, fb.W / 2, y, { align: 'c', color: C.G }); y += 8; } }
+  if (f?.desc) { let y = Math.min(fb.H - 26, titleLayout(items.length).descY); for (const l of f.desc.split('\n')) { text(l, fb.W / 2, y, { align: 'c', color: C.G }); y += 8; } }
   // scrap counter
   spr('hud_scrap', fb.W - 10, 10); text(String(profile.scrap), fb.W - 16, 7, { align: 'r', color: C.l });
   text('v2.0', 4, fb.H - 9, { color: C.m });
@@ -157,7 +165,8 @@ sel.draw = function () {
   });
   // the highlighted ship, large
   const S = SHIP_ORDER[this.ship] && SHIPS[SHIP_ORDER[this.ship]], owned = profile.ships.includes(S.id);
-  const py = 86, ph = Math.min(110, fb.H - py - 58), px = Math.round(fb.W / 2 - 150);
+  const heatOn = this.menu.items.some((r) => r.id === 'heat');
+  const py = 86, ph = Math.min(110, fb.H - py - (heatOn ? 66 : 44)), px = Math.round(fb.W / 2 - 150);
   panel(px, py, 300, ph, { fill: C.K, border: C.N, hi: false });
   const bx = px + 52, by = py + ph / 2;
   glow(bx, by, 34, owned ? C.b : C.N, 0.45);
@@ -169,11 +178,12 @@ sel.draw = function () {
     text(S.role, tx + textWidth(S.name, 'big') + 6, py + 10, { color: C.c });
     const lines = S.blurb.split('\n');
     lines.forEach((l, i) => text(l, tx, py + 22 + i * 8, { color: l.startsWith('SPECIAL') || i === lines.length - 1 && !lines[0].startsWith('SPECIAL') && i > 1 ? C.Y : C.l }));
-    const sy = py + 22 + lines.length * 8 + 6;
-    const stat = (label, v, yy) => { text(label, tx, yy, { color: C.g }); for (let i = 0; i < 6; i++) rect(tx + 34 + i * 6, yy, 5, 5, i < v ? C.C : C.N); };
-    stat('HULL', S.hp, sy);
-    stat('SPEED', Math.round((S.speed - 100) / 4), sy + 8);
-    stat('POWER', { vanguard: 3, halberd: 4, prism: 5, warden: 3 }[S.id], sy + 16);
+    // stats sit on one row so the panel stays short enough for 216 px tall screens
+    const sy = Math.min(py + ph - 11, py + 22 + lines.length * 8 + 6);
+    const stat = (label, v, xx) => { text(label, xx, sy, { color: C.g }); for (let i = 0; i < 6; i++) rect(xx + textWidth(label) + 4 + i * 4, sy, 3, 5, i < v ? C.C : C.N); };
+    stat('HULL', S.hp, tx);
+    stat('SPEED', Math.round((S.speed - 100) / 4), tx + 62);
+    stat('POWER', { vanguard: 3, halberd: 4, prism: 5, warden: 3 }[S.id], tx + 128);
   } else {
     text('LOCKED', tx, py + 8, { font: 'big', color: C.g });
     text('Unlock this ship in the HANGAR\nwith scrap earned from runs.', tx, py + 24, { color: C.g });

@@ -114,13 +114,20 @@ sh.draw = function () {
 
 // ------------------------------------------------------------ event
 const ev = {};
+function evLayout(sc) {
+  const pw = Math.min(300, fb.W - 20), px = Math.round(fb.W / 2 - pw / 2);
+  const body = sc.result ? sc.result.text : sc.def.text, lines = wrap(body, pw - 20);
+  const extra = sc.result && (sc.result.fight || sc.result.reward) ? 12 : 0;
+  const ph = Math.max(60, 30 + lines.length * 9 + extra + 6);
+  return { pw, px, py: 24, ph, lines, below: 24 + ph + 8 };
+}
 register('event', ev);
 ev.enter = function (a) { this.id = a.id; this.def = EVENT_DEFS[a.id]; this.t = 0; this.menu = new Menu(); this.result = null; playMusic('map'); };
 ev.update = function (dt) {
   this.t += dt;
   const run = G.run, d = this.def;
   if (this.result) {
-    this.menu.set([{ x: fb.W / 2 - 50, y: Math.min(fb.H - 40, 122), w: 100, h: 14, id: 'go' }]);
+    this.menu.set([{ x: fb.W / 2 - 50, y: Math.min(fb.H - 22, evLayout(this).below), w: 100, h: 14, id: 'go' }]);
     if (this.menu.update() >= 0) {
       const r = this.result;
       if (r.fight) return eventFight(r.fight, { reward: r.reward, credits: r.credits, heal: r.heal });
@@ -130,8 +137,8 @@ ev.update = function (dt) {
     return;
   }
   const n = d.choices.length;
-  const cy0 = Math.min(fb.H - 34 - n * 18, 122);
-  this.menu.set(d.choices.map((c, i) => ({ x: fb.W / 2 - 90, y: cy0 + i * 18, w: 180, h: 14, disabled: c.need ? !c.need(run) : false })));
+  const step = fb.H < 240 ? 16 : 18, cy0 = Math.min(fb.H - 22 - n * step, evLayout(this).below);
+  this.menu.set(d.choices.map((c, i) => ({ x: fb.W / 2 - 90, y: cy0 + i * step, w: 180, h: 14, disabled: c.need ? !c.need(run) : false })));
   const k = this.menu.update();
   if (k < 0 || this.t < 0.4) return;
   const rng = runRng(run);
@@ -145,12 +152,10 @@ ev.draw = function () {
   menuBg(t * 0.3, run.sector, { speed: 3 });
   shadeRect(0, 0, fb.W, fb.H, 0.5);
   runStrip(run);
-  const pw = Math.min(300, fb.W - 20), px = Math.round(fb.W / 2 - pw / 2);
-  panel(px, 24, pw, 86, { fill: C.n, border: C.u, accent: C.U });
+  const { pw, px, ph, lines } = evLayout(this);
+  panel(px, 24, pw, ph, { fill: C.n, border: C.u, accent: C.U });
   spr('node_event', px + 12, 36);
   text(d.title, px + 22, 32, { font: 'big', color: C.U });
-  const body = this.result ? this.result.text : d.text;
-  const lines = wrap(body, pw - 20);
   const shown = Math.floor(t * 70);
   let used = 0;
   lines.forEach((l, i) => { const take = Math.max(0, Math.min(l.length, shown - used)); used += l.length; if (take) text(l.slice(0, take), px + 10, 48 + i * 9, { color: C.l }); });
@@ -165,7 +170,7 @@ ev.draw = function () {
   this.menu.items.forEach((m, i) => {
     const c = d.choices[i];
     button(m, c.label, { focus: this.menu.isFocus(i), disabled: m.disabled, t, accent: C.u });
-    if (this.menu.isFocus(i) && c.hint) text(c.hint, fb.W / 2, this.menu.items[n0(this)].y + 20, { align: 'c', color: m.disabled ? C.m : C.G });
+    if (this.menu.isFocus(i) && c.hint) text(c.hint, fb.W / 2, Math.min(fb.H - 9, this.menu.items[n0(this)].y + 19), { align: 'c', color: m.disabled ? C.m : C.G });
   });
 };
 
@@ -192,6 +197,7 @@ dk.update = function (dt) {
   }
   const full = run.hp >= maxHp(run);
   this.menu.set([{ x: fb.W / 2 - 104, y: 110, w: 100, h: 40, id: 'repair', disabled: full }, { x: fb.W / 2 + 4, y: 110, w: 100, h: 40, id: 'refit' }]);
+  if (full && this.menu.focus === 0) this.menu.focus = 1;
   const k = this.menu.update();
   if (k === 0) { run.hp = Math.min(maxHp(run), run.hp + this.heal); sfx('repair'); nodeDone(); }
   if (k === 1) { const rng = runRng(run); this.refit = rollMods(run, rng, 3, { C: 0, R: 0.7, E: 0.3 }).map((m) => m.id); saveRng(run, rng); this.menu.focus = 0; }

@@ -33,8 +33,10 @@ export class SettingsPanel {
   opts() { return OPTS.filter((o) => !(this.overlay && o.scene)); }
   update(dt) {
     this.t += dt; this.armReset = Math.max(0, this.armReset - dt);
-    const s = profile.settings, list = this.opts(), w = Math.min(240, fb.W - 20), x = Math.round(fb.W / 2 - w / 2), y0 = 28;
-    const rows = list.map((o, i) => ({ x, y: y0 + i * 14, w, h: 12 }));
+    const s = profile.settings, list = this.opts(), w = Math.min(240, fb.W - 20), x = Math.round(fb.W / 2 - w / 2), y0 = 26;
+    // rows tighten on short screens so the hint line below never overlaps them
+    const step = Math.max(12, Math.min(14, Math.floor((fb.H - y0 - 22) / list.length)));
+    const rows = list.map((o, i) => ({ x, y: y0 + i * step, w, h: step - 2 }));
     this.menu.set(rows);
     if (hit('back')) { sfx('ui_back'); this.close(); return true; }
     const f = list[this.menu.focus];
@@ -67,15 +69,17 @@ export class SettingsPanel {
       if (o.kind === 'slider') slider(r, s[o.id], o.label, { focus: f });
       else if (o.kind === 'toggle') {
         panel(r.x, r.y, r.w, r.h, { fill: f ? C.N : C.n, border: f ? C.C : C.m });
-        text(o.label, r.x + 6, r.y + 4, { color: f ? C.w : C.l });
-        text(s[o.id] ? 'ON' : 'OFF', r.x + r.w - 6, r.y + 4, { align: 'r', color: s[o.id] ? C.C : C.g });
+        const ty = r.y + Math.floor((r.h - 5) / 2);
+        text(o.label, r.x + 6, ty, { color: f ? C.w : C.l });
+        text(s[o.id] ? 'ON' : 'OFF', r.x + r.w - 6, ty, { align: 'r', color: s[o.id] ? C.C : C.g });
       } else {
         const lab = o.id === 'reset' && this.armReset > 0 ? 'PRESS AGAIN TO ERASE' : o.label;
         button(r, lab, { focus: f, t: this.t, accent: o.id === 'reset' ? C.P : C.C });
       }
     });
     const f = list[this.menu.focus];
-    hint(f?.desc ?? (f?.kind === 'slider' ? 'LEFT / RIGHT to adjust' : keyName('confirm') + ' to change'), fb.H - 10);
+    const last = this.menu.items[this.menu.items.length - 1];
+    hint(f?.desc ?? (f?.kind === 'slider' ? 'LEFT / RIGHT to adjust' : keyName('confirm') + ' to change'), Math.max(last.y + last.h + 4, fb.H - 10));
   }
 }
 const st = {};
@@ -168,11 +172,13 @@ cx.draw = function () {
   if (!seen) { text('NOT YET ENCOUNTERED', px + pw / 2, py + 40, { align: 'c', color: C.g }); return; }
   const def = c.kind === 'boss' ? BOSSES[c.id] : ENEMIES[c.id];
   const img = c.id === 'razor' ? animFrame('razor', t * 1000) : SPR[def.spr];
-  glow(px + pw / 2, py + 34, 28, c.kind === 'boss' ? C.R : C.r, 0.4);
-  if (img) spr(img, px + pw / 2, py + 34 + Math.round(Math.sin(t * 2)), 0);
-  text(def.name, px + pw / 2, py + 66, { font: 'big', align: 'c', color: C.w });
-  text(c.kind === 'boss' ? def.title : 'SECTOR ' + c.sector, px + pw / 2, py + 76, { align: 'c', color: c.kind === 'boss' ? C.P : C.g });
-  def.desc.split('\n').forEach((l, i) => text(l, px + pw / 2, py + 88 + i * 8, { align: 'c', color: C.l }));
+  // big sprites push the text down instead of poking out of the panel
+  const ih = img ? Math.max(img.w, img.h) : 20, iy = py + Math.max(34, Math.ceil(ih / 2) + 6), ny = Math.max(py + 66, iy + Math.ceil(ih / 2) + 8);
+  glow(px + pw / 2, iy, 28, c.kind === 'boss' ? C.R : C.r, 0.4);
+  if (img) spr(img, px + pw / 2, iy + Math.round(Math.sin(t * 2)), 0);
+  text(def.name, px + pw / 2, ny, { font: 'big', align: 'c', color: C.w });
+  text(c.kind === 'boss' ? def.title : 'SECTOR ' + c.sector, px + pw / 2, ny + 10, { align: 'c', color: c.kind === 'boss' ? C.P : C.g });
+  def.desc.split('\n').forEach((l, i) => text(l, px + pw / 2, ny + 22 + i * 8, { align: 'c', color: C.l }));
   const kills = c.kind === 'boss' ? (profile.seen['boss_' + c.id + '_kill'] ? 'DEFEATED' : 'UNDEFEATED') : 'DESTROYED: ' + (profile.kills[c.id] ?? 0);
   text(kills, px + pw / 2, fb.H - 34, { align: 'c', color: C.Y });
   void rect;

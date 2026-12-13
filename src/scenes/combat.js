@@ -127,7 +127,7 @@ function endSurvival(sc) {
 // ------------------------------------------------------------ pause
 sc.updatePause = function () {
   const run = G.run, items = this.pauseItems();
-  this.pauseMenu.set(items.map((it, i) => ({ ...it, x: fb.W / 2 - 55, y: fb.H / 2 - 20 + i * 17, w: 110, h: 13 })));
+  this.pauseMenu.set(items.map((it, i) => ({ ...it, x: fb.W / 2 - 55, y: fb.H / 2 - 30 + i * 16, w: 110, h: 13 })));
   if (hit('pause') || hit('back')) { this.paused = false; return; }
   const k = this.pauseMenu.update();
   if (k < 0) return;
@@ -239,11 +239,27 @@ sc.draw = function (dt) {
   }
   if (this.paused && !this.settings) {
     shadeRect(0, 0, fb.W, fb.H, 0.65);
-    text('PAUSED', fb.W / 2, fb.H / 2 - 46, { font: 'big', align: 'c', color: C.w, shadow: C.k });
+    text('PAUSED', fb.W / 2, fb.H / 2 - 48, { font: 'big', align: 'c', color: C.w, shadow: C.k });
     const run = G.run;
-    if (run && !this.tutorial && !this.survival) text(Object.keys(run.mods).length ? 'MODS: ' + Object.entries(run.mods).map(([id, n]) => MOD[id].name + (n > 1 ? ' x' + n : '')).join(', ') : 'NO MODS YET', fb.W / 2, fb.H / 2 - 34, { align: 'c', color: C.g });
     const items = this.pauseItems();
     this.pauseMenu.items.forEach((r, i) => button(r, items[i].label, { focus: this.pauseMenu.isFocus(i), t: this.view.t, accent: items[i].id === 'abandon' ? C.P : C.C }));
+    // the build so far, as wrapped rows of icons under the menu (a text list ran off the screen)
+    const mods = Object.entries((run && !this.survival ? run.mods : W.mods) ?? {}).filter(([id]) => MOD[id]);
+    const last = this.pauseMenu.items[this.pauseMenu.items.length - 1];
+    if (!this.tutorial && last) {
+      const y0 = last.y + last.h + 10;
+      if (!mods.length) text('NO MODS YET', fb.W / 2, y0, { align: 'c', color: C.g });
+      else {
+        const per = Math.max(1, Math.floor((fb.W - 24) / 15)), rows = Math.ceil(mods.length / per);
+        mods.forEach(([id, n], i) => {
+          const row = Math.floor(i / per), inRow = row < rows - 1 ? per : mods.length - row * per;
+          const x = Math.round(fb.W / 2 - (inRow * 15) / 2 + (i % per) * 15 + 7), y = y0 + 4 + row * 15;
+          if (y > fb.H - 22) return;
+          spr('ic_' + MOD[id].icon, x, y);
+          if (n > 1) text(String(n), x + 4, y + 2, { color: C.Y, shadow: C.k });
+        });
+      }
+    }
   }
   if (this.settings) this.settings.draw();
 };
