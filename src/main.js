@@ -35,7 +35,27 @@ export function applySettings() {
 }
 
 let last = performance.now(), acc = 0, fpsT = 0, fpsN = 0, fps = 60;
+// an uncaught error used to stop the loop and freeze the screen; now it shows what broke and
+// lets the player return to the title instead
+let crashed = false;
+function showCrash(e) {
+  console.error(e);
+  if (crashed) return;
+  crashed = true;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(7,6,15,.88);color:#c0c3db;font:14px monospace;text-align:center;z-index:9;cursor:pointer;padding:20px';
+  d.innerHTML = '<div style="color:#ff5f88;font-size:18px">SOMETHING BROKE</div><div></div><div style="color:#8786a9">Click to return to the title. If this keeps happening, refresh with Ctrl+F5.</div>';
+  d.children[1].textContent = String(e?.stack ?? e).split('\n').slice(0, 3).join('\n');
+  d.children[1].style.whiteSpace = 'pre-wrap';
+  d.onclick = () => { d.remove(); crashed = false; try { go('title'); } catch (err) { console.error(err); } };
+  document.body.appendChild(d);
+}
 function loop(now) {
+  requestAnimationFrame(loop);
+  if (crashed) { last = now; return; }
+  try { frame(now); } catch (e) { showCrash(e); }
+}
+function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += dt;
@@ -55,7 +75,6 @@ function loop(now) {
   }
   fpsT += dt;
   if (fpsT >= 1) { fps = fpsN; fpsN = 0; fpsT = 0; }
-  requestAnimationFrame(loop);
 }
 
 // a hook for automated tests: run the game synchronously for n frames
