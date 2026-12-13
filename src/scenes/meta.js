@@ -79,7 +79,7 @@ export class SettingsPanel {
     });
     const f = list[this.menu.focus];
     const last = this.menu.items[this.menu.items.length - 1];
-    hint(f?.desc ?? (f?.kind === 'slider' ? 'LEFT / RIGHT to adjust' : keyName('confirm') + ' to change'), Math.max(last.y + last.h + 4, fb.H - 10));
+    hint(f?.desc ?? (f?.kind === 'slider' ? 'LEFT / RIGHT to adjust' : keyName('confirm') + ' to change'), last ? Math.max(last.y + last.h + 4, fb.H - 10) : fb.H - 10);
   }
 }
 const st = {};
