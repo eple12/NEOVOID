@@ -97,7 +97,8 @@ title.draw = function () {
     return;
   }
   const items = this.items();
-  this.menu.items.forEach((r, i) => button(r, items[i].label, { focus: this.menu.isFocus(i), disabled: items[i].disabled, t }));
+  // the list can switch (main <-> MORE MODES) after the menu was laid out this frame
+  this.menu.items.forEach((r, i) => { if (items[i]) button(r, items[i].label, { focus: this.menu.isFocus(i), disabled: items[i].disabled, t }); });
   const f = items[this.menu.focus];
   if (f?.desc) { let y = Math.min(fb.H - 26, titleLayout(items.length).descY); for (const l of f.desc.split('\n')) { text(l, fb.W / 2, y, { align: 'c', color: C.G }); y += 8; } }
   // scrap counter

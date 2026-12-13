@@ -242,7 +242,7 @@ sc.draw = function (dt) {
     text('PAUSED', fb.W / 2, fb.H / 2 - 48, { font: 'big', align: 'c', color: C.w, shadow: C.k });
     const run = G.run;
     const items = this.pauseItems();
-    this.pauseMenu.items.forEach((r, i) => button(r, items[i].label, { focus: this.pauseMenu.isFocus(i), t: this.view.t, accent: items[i].id === 'abandon' ? C.P : C.C }));
+    this.pauseMenu.items.forEach((r, i) => items[i] && button(r, items[i].label, { focus: this.pauseMenu.isFocus(i), t: this.view.t, accent: items[i].id === 'abandon' ? C.P : C.C }));
     // the build so far, as wrapped rows of icons under the menu (a text list ran off the screen)
     const mods = Object.entries((run && !this.survival ? run.mods : W.mods) ?? {}).filter(([id]) => MOD[id]);
     const last = this.pauseMenu.items[this.pauseMenu.items.length - 1];
