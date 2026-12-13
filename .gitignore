@@ -1,0 +1,5 @@
+art/out/
+node_modules/
+tools/_dbg.mjs
+tools/_dbg2.mjs
+.claude/settings.local.json

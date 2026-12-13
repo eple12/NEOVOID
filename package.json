@@ -1,0 +1,12 @@
+{
+  "name": "neovoid",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEOVOID - a pixel-art twin-stick roguelite shooter",
+  "scripts": {
+    "art": "node tools/build-art.mjs",
+    "serve": "node tools/serve.mjs 8123",
+    "sim": "node tools/sim.mjs"
+  }
+}
